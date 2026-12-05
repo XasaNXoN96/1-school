@@ -290,7 +290,8 @@ const DEFAULT_SETTINGS = {
   // Геозона для отметки прихода
   school_lat: '',
   school_lon: '',
-  radius_m: '150',
+  radius_m: '50',  // зона отметки, метры
+  late_alert_count: '7', // после стольких опозданий за месяц — уведомление сотруднику и директору
   grace_minutes: '10',
   timezone: 'Asia/Tashkent',
   work_hours: '',      // режим работы для сайта, например «Du–Sh 08:00–17:00»

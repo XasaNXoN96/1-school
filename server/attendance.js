@@ -43,7 +43,7 @@ function precheck(db, user, loc, now) {
   if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lon)) {
     return { ok: false, message: 'Не удалось получить геолокацию.' };
   }
-  const radius = parseInt(s.radius_m, 10) || 150;
+  const radius = parseInt(s.radius_m, 10) || 50;
   const dist = distanceMeters(lat, lon, loc.lat, loc.lon);
   if (dist > radius) {
     return { ok: false, message: `Вы вне зоны школы: до неё ${dist} м, допустимо ${radius} м.` };
@@ -55,6 +55,8 @@ function precheck(db, user, loc, now) {
   if (!days.includes(local.weekday)) return { ok: false, message: 'Сегодня у вас нерабочий день.' };
   return { ok: true, s, local, dist, grace: parseInt(s.grace_minutes, 10) || 0 };
 }
+
+const s0 = (db) => require('./db').getSettings(db);
 
 function checkIn(db, notifier, user, loc, now = new Date()) {
   const pre = precheck(db, user, loc, now);
@@ -80,6 +82,14 @@ function checkIn(db, notifier, user, loc, now = new Date()) {
       `⚠️ Замечание: опоздание на ${fmtMin(late)}. Занятия с ${user.shift_start}, приход в ${local.time}.`);
     notifier.notifyManagers(
       `⚠️ Опоздание: ${user.full_name} пришёл в ${local.time} (начало ${user.shift_start}, опоздание ${fmtMin(late)}).`);
+  }
+  if (isLate) {
+    const limit = parseInt(s0(db).late_alert_count, 10) || 7;
+    const n = db.prepare("SELECT COUNT(*) c FROM attendance WHERE user_id=? AND substr(date,1,7)=? AND late_minutes>0").get(user.id, local.date.slice(0, 7)).c;
+    if (n > limit) {
+      notifier.notify([user.id], `🚨 В этом месяце у вас уже ${n} опозданий (допустимо до ${limit}). Пожалуйста, приходите вовремя.`);
+      notifier.notifyManagers(`🚨 ${user.full_name}: ${n} опозданий за месяц (порог ${limit}).`);
+    }
   }
   return {
     ok: true, late: isLate, lateMinutes: isLate ? late : 0,

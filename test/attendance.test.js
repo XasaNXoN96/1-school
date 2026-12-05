@@ -90,3 +90,30 @@ test('уважительная причина оплачивается, прог
   assert.equal(rep.elapsed, 3); assert.equal(rep.excused, 1); assert.equal(rep.absent, 2);
   assert.equal(rep.earned, Math.round((2_400_000 / rep.scheduled) * 1));
 });
+
+test('зона по умолчанию 50 м: 40 м — можно, 80 м — нельзя', () => {
+  const { db, notifier, mk } = setup();
+  const t = mk('t50', 'teacher');
+  const deg = (m) => m / 111_320;
+  assert.equal(checkIn(db, notifier, t, { lat: SCHOOL.lat + deg(80), lon: SCHOOL.lon }, at(16, '09:00')).ok, false);
+  assert.equal(checkIn(db, notifier, t, { lat: SCHOOL.lat + deg(40), lon: SCHOOL.lon }, at(16, '09:00')).ok, true);
+});
+
+test('директор тоже отмечает приход и уход, ранний уход уведомляет директора', () => {
+  const { db, notifier, sent, mk } = setup();
+  const d = mk('dir', 'director', { tg: '900' });
+  assert.equal(checkIn(db, notifier, d, SCHOOL, at(16, '08:55')).ok, true);
+  const out = checkOut(db, notifier, d, SCHOOL, at(16, '11:00'));
+  assert.equal(out.early, true);
+  assert.ok(sent.find(([tg, txt]) => tg === '900' && txt.includes('Ранний уход')));
+});
+
+test('больше 7 опозданий за месяц — предупреждение сотруднику и директору', () => {
+  const { db, notifier, sent, mk } = setup();
+  mk('dir', 'director', { tg: '900' });
+  const t = mk('late', 'teacher', { tg: '700', days: '1,2,3,4,5,6,7' });
+  for (let day = 1; day <= 8; day++) checkIn(db, notifier, t, SCHOOL, at(day, '09:40'));
+  assert.equal(sent.filter(([, txt]) => txt.includes('опозданий за месяц') || txt.includes('уже 8 опозданий')).length, 0 + sent.filter(([, x]) => x.includes('🚨')).length);
+  assert.equal(sent.filter(([tg, x]) => tg === '700' && x.includes('🚨')).length, 1);
+  assert.equal(sent.filter(([tg, x]) => tg === '900' && x.includes('🚨')).length, 1);
+});

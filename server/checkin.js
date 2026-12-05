@@ -25,7 +25,7 @@ function faceSettings(db) {
   return {
     required: s.face_required === '1',
     match: f(s.face_match, 0.45), review: f(s.face_review, 0.55),
-    maxAccuracy: f(s.gps_max_accuracy, 100), radius: parseInt(s.radius_m, 10) || 150,
+    maxAccuracy: f(s.gps_max_accuracy, 100), radius: parseInt(s.radius_m, 10) || 50,
     lat: parseFloat(s.school_lat), lon: parseFloat(s.school_lon), tz: s.timezone,
   };
 }

@@ -139,23 +139,9 @@ views.hr = async () => {
 };
 
 // ================= ИНФОРМАЦИЯ ДЛЯ РОДИТЕЛЕЙ =================
-const mondayOf = (d) => { const w = new Date(`${d}T00:00:00Z`).getUTCDay() || 7; return addDays(d, 1 - w); };
 views.info = async () => {
   const root = h('div'), msgBox = h('div'), body = h('div');
-  let tab = 'menu', weekDate = today();
-
-  async function drawMenu() {
-    const w = await api('GET', `/api/menu?date=${weekDate}`);
-    const wdn = WEEKDAYS();
-    const rows = w.days.map((d, i) => {
-      const f = { breakfast: h('textarea', { rows: 2, maxlength: 600, value: d.breakfast }), lunch: h('textarea', { rows: 2, maxlength: 600, value: d.lunch }), snack: h('textarea', { rows: 2, maxlength: 600, value: d.snack }) };
-      return h('tr', {}, h('td', { 'data-label': T('День') }, h('b', {}, wdn[i]), h('br'), fmtD(d.date)), ...['breakfast', 'lunch', 'snack'].map((k) => h('td', { 'data-label': T({ breakfast: 'Завтрак', lunch: 'Обед', snack: 'Полдник' }[k]) }, f[k])),
-        h('td', {}, h('button', { class: 'small', onclick: () => guard(msgBox, async () => { await api('PUT', `/api/menu/${d.date}`, { breakfast: f.breakfast.value, lunch: f.lunch.value, snack: f.snack.value }); msg(msgBox, `${wdn[i]}: ${T('сохранено')}`, true); }) }, T('Сохранить'))));
-    });
-    body.replaceChildren(box('Меню столовой', h('div', { class: 'row' }, h('button', { onclick: () => { weekDate = addDays(w.week_start, -7); draw(); } }, icon('left', 16)), h('b', {}, `${fmtD(w.week_start)} — ${fmtD(addDays(w.week_start, 6))}`), h('button', { onclick: () => { weekDate = addDays(w.week_start, 7); draw(); } }, icon('right', 16)),
-      h('button', { onclick: () => guard(msgBox, async () => { const r = await api('POST', '/api/menu/copy-week', { date: w.week_start }); weekDate = r.week_start; msg(msgBox, `${T('Меню скопировано на следующую неделю')}: ${r.copied} ${T('дн.')}`, true); await draw(); }) }, T('Скопировать на следующую неделю'))),
-    h('div', { class: 'scroll' }, h('table', { class: 'menu-edit' }, h('thead', {}, h('tr', {}, ['День', 'Завтрак', 'Обед', 'Полдник', ''].map((x) => h('th', {}, T(x))))), h('tbody', {}, rows)))));
-  }
+  let tab = 'bells';
 
   async function drawBells() {
     const data = await api('GET', '/api/bells');
@@ -166,11 +152,8 @@ views.info = async () => {
       { label: '', render: (r) => iconBtn('trash', 'Удалить', () => { rows.splice(rows.indexOf(r), 1); redraw(); }, 'danger') }], rows, 'Звонков пока нет'));
     redraw();
     const typical = () => { rows.length = 0; let m = 8 * 60; const f = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; for (let i = 1; i <= 6; i++) { rows.push({ shift: 1, number: i, start_time: f(m), end_time: f(m + 45) }); m += 55; } redraw(); };
-    const transport = await crud({ title: 'Подвоз учеников', hideTitle: true, load: async () => (await api('GET', '/api/bells')).transport, columns: [{ label: 'Маршрут', key: 'title' }, { label: 'Описание', key: 'description' }, { label: 'Время', key: 'times' }],
-      fields: () => [{ name: 'title', label: 'Маршрут', required: true }, { name: 'description', label: 'Описание (откуда — куда)', wide: true }, { name: 'times', label: 'Время отправления (через запятую)', wide: true }, { name: 'sort', label: 'Порядок', type: 'number', min: 0, default: 0 }],
-      create: (d) => api('POST', '/api/transport', d), update: (r, d) => api('PUT', `/api/transport/${r.id}`, d), remove: (r) => api('DELETE', `/api/transport/${r.id}`), addLabel: '+ Маршрут' });
     body.replaceChildren(box('Расписание звонков', tb, h('div', { class: 'row' }, h('button', { onclick: () => { rows.push({ shift: 1, number: rows.length + 1, start_time: '08:00', end_time: '08:45' }); redraw(); } }, icon('plus', 16), T('Добавить урок')), h('button', { onclick: typical }, T('Типовое: 6 уроков по 45 минут')),
-      h('button', { class: 'primary', onclick: () => guard(msgBox, async () => { await api('PUT', '/api/bells', { bells: rows }); msg(msgBox, T('Звонки сохранены'), true); }) }, T('Сохранить звонки')))), box('Подвоз учеников', transport));
+      h('button', { class: 'primary', onclick: () => guard(msgBox, async () => { await api('PUT', '/api/bells', { bells: rows }); msg(msgBox, T('Звонки сохранены'), true); }) }, T('Сохранить звонки')))));
   }
 
   async function drawDocs() {
@@ -192,8 +175,8 @@ views.info = async () => {
       box('Документы на сайте', table([{ label: 'Название', render: (d) => h('a', { href: `/uploads/${d.file}`, download: d.original_name || '' }, d.title) }, { label: 'Раздел', key: 'category' }, { label: 'Размер', render: (d) => sizeText(d.size) }, { label: 'Добавлен', render: (d) => fmtD(d.created_at) },
         { label: '', render: (d) => iconBtn('trash', 'Удалить', () => { if (confirm(T('Удалить документ?'))) guard(msgBox, async () => { await api('DELETE', `/api/documents/${d.id}`); await draw(); }); }, 'danger') }], list, 'Документов пока нет')));
   }
-  async function draw() { try { await ({ menu: drawMenu, bells: drawBells, docs: drawDocs }[tab])(); } catch (e) { msg(msgBox, e.message); } }
-  root.append(h('h1', {}, T('Информация для родителей')), h('p', { class: 'muted' }, T('Всё, что здесь заполнено, показывается на публичном сайте: меню столовой, звонки, подвоз и документы.')), msgBox, tabs([['menu', 'Меню столовой'], ['bells', 'Звонки и подвоз'], ['docs', 'Документы']], (k) => { tab = k; msgBox.replaceChildren(); draw(); }), body);
+  async function draw() { try { await ({ bells: drawBells, docs: drawDocs }[tab])(); } catch (e) { msg(msgBox, e.message); } }
+  root.append(h('h1', {}, T('Звонки и документы')), h('p', { class: 'muted' }, T('Всё, что здесь заполнено, показывается на публичном сайте: звонки и документы.')), msgBox, tabs([['bells', 'Звонки'], ['docs', 'Документы']], (k) => { tab = k; msgBox.replaceChildren(); draw(); }), body);
   await draw();
   return root;
 };
@@ -249,7 +232,7 @@ views.dashboard = async () => {
   if (isManager()) {
     const d = await api('GET', '/api/panel/dashboard').catch(() => ({}));
     const a = d.attention || {};
-    const links = [['leaves', 'Заявок на отпуск', '#/hr'], ['timetable', 'Расписаний на проверке', '#/lessons'], ['appointments', 'Записей на приём', '#/requests'], ['certs', 'Заявок на справки', '#/requests'], ['feedback', 'Новых обращений', '#/requests']].filter(([k]) => a[k]);
+    const links = [['leaves', 'Заявок на отпуск', '#/hr'], ['timetable', 'Расписаний на проверке', '#/lessons'], ['feedback', 'Новых обращений', '#/requests']].filter(([k]) => a[k]);
     if (links.length) el.prepend(h('div', { class: 'alert' }, icon('bell', 18), h('b', {}, `${T('Требует внимания')}: `), links.map(([k, label, href], i) => h('span', {}, i ? ' · ' : '', h('a', { href }, `${T(label)}: ${a[k]}`)))));
   }
   return el;

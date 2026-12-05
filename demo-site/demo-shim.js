@@ -65,9 +65,12 @@
       return J({ ok: true, demo: true });
     }
     if (method !== 'GET') return J({ ok: true, demo: true });
+    if (path === '/api/translations/status') return J({ ru: [], en: [] });
+    if (path === '/api/translations') return J({ ru: {}, en: {} });
     if (path === '/api/auth/me') { const r = d.users[cur()]; return r ? J(r.user) : J({ error: 'Требуется вход' }, 401); }
-    if (d.public[path] !== undefined) {
-      let v = d.public[path]; const q = new URLSearchParams(u.split('?')[1] || '');
+    const lq = new URLSearchParams(u.split('?')[1] || '').get('lang'), pk = lq && d.public[`${path}?lang=${lq}`] !== undefined ? `${path}?lang=${lq}` : path;
+    if (d.public[pk] !== undefined) {
+      let v = d.public[pk]; const q = new URLSearchParams(u.split('?')[1] || '');
       if (Array.isArray(v) && path === '/api/public/events') { const f = q.get('from'), t = q.get('to'); v = v.filter((x) => (!f || x.date >= f) && (!t || x.date <= t)); }
       if (Array.isArray(v)) { const k = q.get('kind'); if (k) v = v.filter((x) => x.kind === k); const n = +q.get('limit'); if (n) v = v.slice(0, n); }
       return J(v);

@@ -220,7 +220,7 @@ function buildRoutes({ db, notifier, uploadsDir }) {
     };
     if (A.isManager(user)) {
       const holiday = one('SELECT title FROM holidays WHERE date=?', t.date);
-      const people = holiday ? [] : all("SELECT * FROM users WHERE active=1 AND frozen=0 AND role IN ('teacher','staff') ORDER BY full_name")
+      const people = holiday ? [] : all("SELECT * FROM users WHERE active=1 AND frozen=0 AND role IN ('teacher','staff','assistant','director') ORDER BY full_name")
         .filter((u) => u.work_days.split(',').map(Number).includes(t.weekday));
       out.holiday = holiday?.title ?? null;
       out.today = people.map((u) => {
@@ -593,7 +593,7 @@ function buildRoutes({ db, notifier, uploadsDir }) {
   del('/api/stats/mastery/:id', 'manager', ({ params }) => { run('DELETE FROM stats_mastery WHERE id=?', params.id); return { ok: true }; });
 
   // ================= НАСТРОЙКИ =================
-  const SETTING_KEYS = ['school_name', 'city', 'motto', 'address', 'phone', 'email', 'hero_image', 'about_image', 'video_url', 'clubs_count', 'telegram_url', 'youtube_url', 'instagram_url', 'facebook_url', 'school_lat', 'school_lon', 'radius_m', 'grace_minutes', 'timezone'];
+  const SETTING_KEYS = ['school_name', 'city', 'motto', 'address', 'phone', 'email', 'hero_image', 'about_image', 'video_url', 'clubs_count', 'telegram_url', 'youtube_url', 'instagram_url', 'facebook_url', 'school_lat', 'school_lon', 'radius_m', 'late_alert_count', 'grace_minutes', 'timezone'];
   get('/api/settings', 'manager', () => getSettings(db));
   put('/api/settings', 'manager', ({ body }) => {
     const clean = {};
@@ -602,7 +602,8 @@ function buildRoutes({ db, notifier, uploadsDir }) {
       let v = str(body[k], 200);
       if (k === 'school_lat' && v !== '' && !(Math.abs(parseFloat(v)) <= 90)) throw new HttpError(400, 'Широта: от -90 до 90');
       if (k === 'school_lon' && v !== '' && !(Math.abs(parseFloat(v)) <= 180)) throw new HttpError(400, 'Долгота: от -180 до 180');
-      if (k === 'radius_m') v = String(int(v, 150, 10, 5000));
+      if (k === 'radius_m') v = String(int(v, 50, 10, 5000));
+      if (k === 'late_alert_count') v = String(int(v, 7, 1, 100));
       if (k === 'grace_minutes') v = String(int(v, 10, 0, 240));
       if (k === 'timezone') { try { new Intl.DateTimeFormat('en', { timeZone: v }); } catch { throw new HttpError(400, 'Неизвестный часовой пояс'); } }
       if ((k === 'hero_image' || k === 'about_image') && v) v = file(v);

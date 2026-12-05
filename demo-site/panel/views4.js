@@ -146,8 +146,8 @@ const APPT = () => ({ new: [T('новая'), 'warn'], confirmed: [T('подтв�
 views.requests = async () => {
   const mgr = isManager();
   const root = h('div'), msgBox = h('div'), body = h('div');
-  let tab = 'appt';
-  const items = mgr ? [['appt', 'Запись на приём'], ['certs', 'Справки'], ['fb', 'Обращения']] : [['appt', 'Запись на приём']];
+  let tab = 'fb';
+  const items = [['fb', 'Обращения']];
   const act = (fn) => guard(msgBox, async () => { msgBox.replaceChildren(); await fn(); await draw(); });
 
   async function drawAppt() {
@@ -194,7 +194,7 @@ views.requests = async () => {
       { label: 'Автор', render: (r) => r.contact || T('аноним') }, { label: 'Статус', render: (r) => pill(...ST()[r.status]) },
       { label: '', render: (r) => h('div', { class: 'row acts', style: 'margin:0;flex-wrap:wrap' }, iconBtn('mail', r.answer ? 'Изменить ответ' : 'Ответить', () => answer(r)), iconBtn('trash', 'Удалить', () => { if (confirm(T('Удалить?'))) act(() => api('DELETE', `/api/feedback/${r.id}`)); }, 'danger')) }], rows, 'Обращений пока нет')));
   }
-  async function draw() { try { await ({ appt: drawAppt, certs: drawCerts, fb: drawFb }[tab])(); } catch (e) { msg(msgBox, e.message); } }
+  async function draw() { try { await ({ fb: drawFb }[tab])(); } catch (e) { msg(msgBox, e.message); } }
   root.append(h('h1', {}, T(mgr ? 'Обращения родителей' : 'Запись на приём')), msgBox, mgr ? tabs(items, (k) => { tab = k; draw(); }) : null, body);
   await draw();
   return root;

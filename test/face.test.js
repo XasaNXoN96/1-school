@@ -260,7 +260,7 @@ test('HTTP: вход Telegram и cookie, чужой Telegram не пройдёт
     assert.equal(mine.status, 200); assert.equal(mine.data.enrolled, 1);
     const admin = app.client();
     await admin('POST', '/api/auth/login', { username: 'dir', password: 'password1' });
-    assert.equal((await admin('GET', '/api/faces')).data.users.length, 1);
+    assert.equal((await admin('GET', '/api/faces')).data.users.length, 2);
     assert.equal((await admin('PUT', '/api/face-settings', { face_match: 0.9 })).status, 400);
     assert.equal((await admin('PUT', '/api/face-settings', { face_required: true, face_match: 0.42, face_review: 0.5 })).status, 200);
     assert.equal(db.prepare("SELECT value FROM settings WHERE key='face_required'").get().value, '1');

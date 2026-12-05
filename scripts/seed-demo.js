@@ -259,9 +259,8 @@ for (const [add, title, descr, time, place, kind, aud] of [
 const fq = db.prepare('INSERT INTO faq (question, answer, sort) VALUES (?,?,?)');
 [["1-sinfga qabul qachon boshlanadi?", "Ariza qabuli har yili 1-yanvardan 31-avgustgacha davom etadi. Saytdagi «Qabul» bo'limida ariza qoldiring."],
  ["Qaysi hujjatlar kerak?", "Tug'ilganlik haqida guvohnoma, ota-ona pasporti, tibbiy ma'lumotnoma (086) va 3x4 o'lchamdagi surat."],
- ["Dars qachon boshlanadi?", "Darslar soat 08:30 da boshlanadi. Har bir dars 45 daqiqa, tanaffus 10 daqiqa."],
+ ["Dars qachon boshlanadi?", "Darslar soat 08:00 da boshlanadi. Har bir dars 45 daqiqa, tanaffus 10 daqiqa."],
  ["Maktabda qanday to'garaklar bor?", "Matematika, informatika, ingliz tili, shaxmat, futbol, rasm va xor to'garaklari. Ro'yxat «To'garaklar» sahifasida."],
- ["Ovqatlanish tashkil etilganmi?", "Ha, maktab oshxonasida 1–4-sinflar uchun issiq ovqat beriladi."],
  ["Direktor bilan qanday bog'lansam bo'ladi?", "«Aloqa» sahifasidagi shaklni to'ldiring yoki maktabga qo'ng'iroq qiling. Ish kunlarida 10:00–12:00 da qabul."]].forEach(([q, a], i) => fq.run(q, a, i));
 
 const app = db.prepare('INSERT INTO applications (kind, name, phone, email, child_name, grade, message, status, created_at) VALUES (?,?,?,?,?,?,?,?,datetime(\'now\', ?))');
@@ -301,15 +300,9 @@ annIds.forEach((id, i) => [T.t1, T.t2, T.t3, T.t4].slice(0, 4 - (i % 3)).forEach
   hw.run('9-A', 'Matematika', '§24, №312–318 (kvadrat tenglamalar)', d(1), T.t1); hw.run('9-A', 'Ingliz tili', 'Unit 6: yozma matn (120 so\'z)', d(2), T.t3); hw.run('8-B', 'Matematika', '§19, №201–205', d(1), T.t1);
   const pm = db.prepare('INSERT INTO parent_messages (student_id, kind, text, created_at) VALUES (?,?,?,datetime(\'now\', ?))');
   pm.run(s1, 'grade', 'Jasur Aliyev: Matematika — 5 (nazorat ishi)', '-1 days'); pm.run(s1, 'info', "Ota-onalar yig'ilishi shu juma kuni soat 17:00 da.", '-2 days'); pm.run(s2, 'absent', 'Madina Karimova bugun darsda yo\'q edi.', '-3 days');
-  const mon = new Date(Date.now()); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() || 7) - 1));
-  const MENU = [['Sutli guruch bo\'tqasi, non, choy', 'Mastava, kotlet va kartoshka pyuresi, kompot', 'Pirog va sut'], ['Omlet, non-sariyog\', choy', 'Sho\'rva, palov, salat', 'Meva va yogurt'], ['Tvorogli blinchik, kakao', 'Lagmon, non, kompot', 'Kefir va pechenye'], ['Makaron va tuxum, choy', 'Borsh, tovuq go\'shti va grechka, sharbat', 'Olma va non'], ['Sutli sho\'rva, tuxum, choy', 'Manti, salat, kompot', 'Pirojniy va sut'], ['Bo\'tqa va meva, choy', 'Yengil sho\'rva va bug\'doy noni', 'Yogurt']];
-  const mn = db.prepare('INSERT OR REPLACE INTO menu_days (date, breakfast, lunch, snack) VALUES (?,?,?,?)');
-  for (let w = 0; w < 2; w++) MENU.forEach((m, i) => { const x = new Date(mon); x.setUTCDate(x.getUTCDate() + w * 7 + i); mn.run(x.toISOString().slice(0, 10), ...m); });
   const bl = db.prepare('INSERT INTO bells (shift, number, start_time, end_time) VALUES (?,?,?,?)');
   [['08:00', '08:45'], ['08:55', '09:40'], ['09:50', '10:35'], ['10:55', '11:40'], ['11:50', '12:35'], ['12:45', '13:30']].forEach((b, i) => bl.run(1, i + 1, b[0], b[1]));
   [['14:00', '14:45'], ['14:55', '15:40'], ['15:50', '16:35'], ['16:45', '17:30']].forEach((b, i) => bl.run(2, i + 1, b[0], b[1]));
-  const tr = db.prepare('INSERT INTO transport_routes (title, description, times, sort) VALUES (?,?,?,?)');
-  tr.run('Marshrut №1', 'Markaziy bozor — Navoiy ko\'chasi — maktab', '07:15, 13:40', 1); tr.run('Marshrut №2', 'Yangi mahalla — Gagarin ko\'chasi — maktab', '07:20, 13:45', 2);
   const pdf = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 50>>stream\nBT /F1 14 Tf 20 60 Td (${t}) Tj ET\nendstream\nendobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
   const doc = db.prepare('INSERT INTO documents (title, category, description, file, original_name) VALUES (?,?,?,?,?)');
   [['Maktab ustavi', 'Asosiy hujjatlar', 'Nizom', 'ustav'], ['Ta\'lim faoliyati litsenziyasi', 'Asosiy hujjatlar', '', 'litsenziya'], ['Ichki tartib qoidalari', "Ota-onalar uchun", "O'quvchilar va ota-onalar uchun qoidalar", 'qoidalar']].forEach(([t0, c, ds, f]) => { const name = `demo-${f}.pdf`; fs.writeFileSync(path.join(upDir, name), pdf(f)); doc.run(t0, c, ds, name, `${f}.pdf`); });
@@ -355,4 +348,17 @@ A(T.t4, todayLocal, 'in', 'rejected', 'outside_zone', 'Отметка не пр�
 A(T.t5, todayLocal, 'in', 'rejected', 'other_person', 'Отметка не принята — лицо похоже на другого сотрудника.', 'telegram', 52, 16, 0.62, 0.38, 'Malika Yusupova', 'smile,wink_left', 1, mt(0.12, 0.46, 0.5), T.t3, '09:31');
 A(T.t6, todayLocal, 'in', 'rejected', 'liveness_failed', 'Отметка не принята — не выполнено задание на «живость».', 'telegram', 45, 20, 0.27, 0.62, 'Nigora Abdullayeva', 'smile,turn_left', 0, mt(0.3, 0.39, 0.5), T.t6, '09:40');
 A(T.t6, todayLocal, 'in', 'ok', '', 'Приход отмечен в 09:50. ⚠️ Опоздание на 50 мин — директор уведомлён.', 'telegram', 40, 15, 0.29, 0.6, 'Nigora Abdullayeva', 'turn_left,wink_right', 1, mt(0.3, 0.41, 0.7), T.t6, '09:50');
+{ // переводы демо-материалов на русский и английский
+  const TR = require('./demo-translations');
+  const ins = db.prepare('INSERT OR REPLACE INTO translations (tbl, row_id, field, lang, value) VALUES (?,?,?,?,?)');
+  const sel = { pages: ['slug', 'title'], news: ['id', 'title'], achievements: ['id', 'title'], media: ['id', 'title'], events: ['id', 'title'], faq: ['id', 'question'], users: ['id', 'subject'], documents: ['id', 'title'], students: ['id', 'best_note'] };
+  for (const [tbl, spec] of Object.entries(TR)) {
+    if (tbl === 'settings') { for (const [k, v] of Object.entries(spec)) for (const lang of ['ru', 'en']) ins.run('settings', k, 'value', lang, v[lang]); continue; }
+    const [idCol, keyCol] = sel[tbl];
+    for (const row of db.prepare(`SELECT ${idCol} AS id, ${spec.key} AS k FROM ${tbl}`).all()) {
+      const tr = spec.rows[row.k]; if (!tr) continue;
+      for (const lang of ['ru', 'en']) spec.fields.forEach((f, i) => { if (tr[lang][i]) ins.run(tbl, String(row.id), f, lang, tr[lang][i]); });
+    }
+  }
+}
 console.log(`Готово. Демо-вход: director / ${PASSWORD}`);

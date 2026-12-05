@@ -26,8 +26,9 @@ nav#nav { display: flex; gap: 6px; margin: 0 auto; align-items: center; }
 .dd-menu a, .dd-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; background: none; border-radius: 8px; color: var(--color-text); text-decoration: none; font-size: .95rem; }
 .dd-menu a:hover, .dd-menu button:hover, .dd-menu .sel { background: var(--color-bg); }
 .dd-menu .sel { font-weight: 700; color: var(--color-primary); }
+.dd-menu::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; } /* мостик над щелью, чтобы меню не закрывалось при движении мыши */
 .nav-dd.open > .dd-menu { display: block; }
-@media (hover: hover) and (min-width: 981px) { .nav-dd:hover > .dd-menu { display: block; } }
+@media (hover: hover) and (min-width: 981px) { .nav-dd:hover > .dd-menu, .nav-dd:focus-within > .dd-menu { display: block; } }
 .bar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 nav#nav + .bar-right { margin-left: 0; }
 .lang-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius-sm); font-weight: 600; color: var(--color-primary-dark); min-height: 42px; }
@@ -196,6 +197,7 @@ article.prose .embed { margin: 14px 0; display: block; }
   body.menu-open nav#nav { transform: none; visibility: visible; }
   .nav-item { width: 100%; padding: 14px 12px; min-height: 48px; }
   .nav-dd > .nav-item { justify-content: flex-start; } .nav-dd > .nav-item .ico:last-child { margin-left: auto; }
+  .dd-menu::before { display: none; }
   .dd-menu { position: static; box-shadow: none; border: 0; padding: 0 0 0 38px; min-width: 0; } .dd-menu a { padding: 12px; }
   .bar-right { margin-left: auto; }
   .banners { grid-template-columns: 1fr; } .duo { grid-template-columns: 1fr; }
@@ -345,3 +347,12 @@ h3.sub { margin: 28px 0 12px; color: var(--color-primary-dark); }
 .muted { color: var(--color-muted); }
 @media (min-width: 1181px) and (max-width: 1500px) { .nav-item { padding: 10px 9px; font-size: .9rem; gap: 5px; } .nav-item .ico { display: none; } nav#nav { gap: 2px; } }
 .ptiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+
+/* публичное расписание: на узких экранах таблица прокручивается внутри своего блока */
+.tt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border-radius: 12px; }
+.tt-pub { min-width: 720px; }
+.tt-pub th, .tt-pub td { vertical-align: top; }
+.tt-cell { display: grid; gap: 2px; min-width: 110px; }
+.tt-cell small { color: var(--color-muted, #5a6b8a); font-size: .78rem; line-height: 1.25; }
+.row-inline { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 14px; }
+.row-inline label { display: grid; gap: 4px; min-width: 180px; }

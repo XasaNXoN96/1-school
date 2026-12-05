@@ -97,7 +97,7 @@ views.dashboard = async () => {
 views.attendance = async () => {
   const root = h('div'), msgBox = h('div'), body = h('div');
   let userId = state.me.id, month = thisMonth(), people = [];
-  if (isManager()) { people = (await api('GET', '/api/users')).filter((u) => u.role !== 'director'); people.sort((a, b) => (b.role === 'teacher') - (a.role === 'teacher')); if (people.length) userId = people[0].id; }
+  if (isManager()) { people = await api('GET', '/api/users'); people.sort((a, b) => (b.role === 'teacher') - (a.role === 'teacher')); if (people.length) userId = people[0].id; }
   const draw = () => guard(msgBox, async () => {
     const r = await api('GET', `/api/attendance?month=${month}&user_id=${userId}`);
     body.replaceChildren(
@@ -443,7 +443,7 @@ views.settings = async () => {
       { name: 'hero_image', label: 'Фон главной (пусто — стандартное фото)', type: 'image' }, { name: 'about_image', label: 'Фото в блоке «О школе»', type: 'image' }], onSubmit: save }),
     geo: async () => {
       const panel = formPanel({ title: 'Геозона отметки прихода и ухода', values: s, fields: [{ name: 'school_lat', label: 'Широта школы' }, { name: 'school_lon', label: 'Долгота школы' }, { name: 'radius_m', label: 'Радиус (круг) отметки, м', type: 'number', min: 10 },
-        { name: 'grace_minutes', label: 'Допустимое опоздание / ранний уход, мин', type: 'number', min: 0 }, { name: 'timezone', label: 'Часовой пояс (например Asia/Tashkent)' }], onSubmit: save });
+        { name: 'grace_minutes', label: 'Допустимое опоздание / ранний уход, мин', type: 'number', min: 0 }, { name: 'late_alert_count', label: 'Предупреждать сотрудника и директора после N опозданий за месяц', type: 'number', min: 1 }, { name: 'timezone', label: 'Часовой пояс (например Asia/Tashkent)' }], onSubmit: save });
       const geo = h('button', { type: 'button', onclick: () => navigator.geolocation?.getCurrentPosition((p) => { const f = panel.querySelector('form'); f.elements.school_lat.value = p.coords.latitude.toFixed(6); f.elements.school_lon.value = p.coords.longitude.toFixed(6); }, () => alert(T('Не удалось определить местоположение'))) }, '📍 ' + T('Взять мои текущие координаты (нажмите, находясь в школе)'));
       return h('div', {}, panel, box(null, geo, h('p', { class: 'muted' }, T('Сотрудники отмечают приход и уход в Telegram-боте: бот просит геолокацию и принимает отметку только внутри этого круга.'))));
     },

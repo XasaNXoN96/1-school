@@ -362,29 +362,17 @@ test('расчётный листок: премии, удержания, пра�
   assert.equal((await ac('GET', `/api/payslip?month=${m}`)).data.deduction, 0);
 });
 
-test('информация для сайта: меню, звонки, подвоз, документы', async (t) => {
+test('информация для сайта: звонки, документы', async (t) => {
   const { app, dir, mk, login } = await boot(); t.after(app.close);
   const pub = app.client();
-  const day = nextWeekday(app, 3, 0);
-  assert.equal((await dir('PUT', `/api/menu/${day}`, { breakfast: 'Каша манная, чай', lunch: 'Плов, компот', snack: 'Яблоко' })).status, 200);
-  const w = (await pub('GET', `/api/public/menu?date=${day}`)).data;
-  assert.equal(w.days.length, 7); assert.equal(w.days[0].date.slice(0, 4).length, 4);
-  assert.equal(w.days.find((d) => d.date === day).lunch, 'Плов, компот');
-  assert.equal((await dir('POST', '/api/menu/copy-week', { date: day })).data.copied, 1);
-  assert.equal((await pub('GET', `/api/public/menu?date=${addDays(day, 7)}`)).data.days.find((d) => d.date === addDays(day, 7)).snack, 'Яблоко');
-  await dir('PUT', `/api/menu/${day}`, { breakfast: '', lunch: '', snack: '' });
-  assert.equal((await pub('GET', `/api/public/menu?date=${day}`)).data.days.find((d) => d.date === day).lunch, '');
   const tc = await (async () => { await mk('teacher', 'ann'); return login('ann'); })();
-  assert.equal((await tc('PUT', `/api/menu/${day}`, { lunch: 'x' })).status, 403);
-  assert.equal((await pub('PUT', `/api/menu/${day}`, { lunch: 'x' })).status, 401);
+  assert.equal((await pub('GET', '/api/public/menu')).status, 404);
+  assert.equal((await tc('PUT', '/api/bells', { bells: [] })).status, 403);
 
   // звонки
   assert.equal((await dir('PUT', '/api/bells', { bells: [{ shift: 1, number: 1, start_time: '08:00', end_time: '08:45' }, { shift: 1, number: 2, start_time: '08:55', end_time: '09:40' }] })).status, 200);
   assert.equal((await dir('PUT', '/api/bells', { bells: [{ shift: 1, number: 1, start_time: '09:00', end_time: '08:00' }] })).status, 400);
   assert.equal((await pub('GET', '/api/public/bells')).data.bells.length, 2); // неудачная замена ничего не стёрла
-  const tr = await dir('POST', '/api/transport', { title: 'Маршрут №1', description: 'Центр → школа', times: '07:20, 07:40' });
-  assert.equal((await pub('GET', '/api/public/bells')).data.transport[0].times, '07:20, 07:40');
-  await dir('DELETE', `/api/transport/${tr.data.id}`);
 
   // документы: загрузка файла → запись → скачивание как вложение → удаление
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
@@ -538,4 +526,30 @@ test('расписание учителя: черновик → проверка
   // чужой урок трогать нельзя
   const bid = (await b('GET', '/api/timetable')).data.lessons[0].id;
   assert.equal((await a('DELETE', `/api/timetable/${bid}`)).status, 404);
+});
+
+test('переводы содержимого сайта и публичное расписание', async (t) => {
+  const { app, dir, mk, login } = await boot(); t.after(app.close);
+  const pub = app.client();
+  const n = (await dir('POST', '/api/news', { title: 'Yangilik', summary: 'Qisqa', body: 'Matn', kind: 'news' })).data;
+  const id = n.id;
+  assert.equal((await dir('PUT', '/api/translations', { tbl: 'news', id: String(id), ru: { title: 'Новость', body: 'Текст' }, en: { title: 'News' } })).status, 200);
+  const ru = (await pub('GET', '/api/public/news?lang=ru')).data.find((x) => x.id === id);
+  assert.equal(ru.title, 'Новость'); assert.equal(ru.summary, 'Qisqa'); // нет перевода → оригинал
+  assert.equal((await pub('GET', `/api/public/news/${id}?lang=ru`)).data.body, 'Текст');
+  assert.equal((await pub('GET', `/api/public/news/${id}?lang=en`)).data.title, 'News');
+  assert.equal((await pub('GET', `/api/public/news/${id}`)).data.title, 'Yangilik'); // узбекский — по умолчанию
+  assert.equal((await pub('GET', `/api/public/news/${id}?lang=xx`)).data.title, 'Yangilik');
+  const status = (await dir('GET', '/api/translations/status?tbl=news')).data;
+  assert.deepEqual(status.ru, [String(id)]);
+  const tc = await (async () => { await mk('teacher', 'tr1'); return login('tr1'); })();
+  assert.equal((await tc('PUT', '/api/translations', { tbl: 'news', id: String(id), ru: { title: 'x' } })).status, 403);
+  assert.equal((await dir('PUT', '/api/translations', { tbl: 'users', id: '1', ru: { subject: 'x' } })).status, 200);
+  assert.equal((await dir('PUT', '/api/translations', { tbl: 'nope', id: '1' })).status, 400);
+  await dir('DELETE', `/api/news/${id}`);
+  assert.equal((await dir('GET', '/api/translations/status?tbl=news')).data.ru.length, 0); // перевод удалён вместе с новостью
+
+  // публичное расписание: черновики не видны, меню столовой удалено
+  assert.equal((await pub('GET', '/api/public/timetable')).status, 200);
+  assert.deepEqual((await pub('GET', '/api/public/timetable')).data.lessons, []);
 });

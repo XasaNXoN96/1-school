@@ -44,6 +44,13 @@ function timetableRoutes({ db, notifier }) {
     return { same_slot: same.map((l) => ({ id: l.id, class_name: l.class_name, subject: l.subject, room: l.room, teacher_name: l.teacher_name, start_time: l.start_time, end_time: l.end_time, status: l.status, mine: l.teacher_id === uid })), errors, warnings };
   }
 
+  // Публичное расписание: только опубликованные уроки
+  get('/api/public/timetable', 'public', () => {
+    const lessons = all(`SELECT l.weekday, l.number, l.start_time, l.end_time, l.class_name, l.subject, l.room, u.full_name AS teacher_name FROM lessons l JOIN users u ON u.id=l.teacher_id
+      WHERE l.status='published' AND l.class_name != '' AND u.active=1 ORDER BY l.weekday, l.number`);
+    const natural = (a, b) => a.localeCompare(b, 'ru', { numeric: true });
+    return { classes: [...new Set(lessons.map((l) => l.class_name))].sort(natural), lessons };
+  });
   get('/api/timetable', 'auth', ({ user }) => {
     mine(user);
     return { lessons: all(`${SQL} WHERE l.teacher_id=? ORDER BY l.weekday, l.number`, user.id), bells: all('SELECT * FROM bells ORDER BY shift, number') };

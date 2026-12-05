@@ -18,6 +18,7 @@ export function h(tag, attrs, ...children) {
 }
 
 export async function api(method, url, body) {
+  if (method === 'GET' && url.startsWith('/api/public/')) { let l = 'uz'; try { l = localStorage.getItem('lang') || 'uz'; } catch { /* приватный режим */ } if (l !== 'uz') url += `${url.includes('?') ? '&' : '?'}lang=${l}`; }
   const res = await fetch(url, {
     method, credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : {},

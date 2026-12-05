@@ -52,7 +52,7 @@ function faceRoutes({ db, notifier, engine, botToken, publicUrl = '' }) {
     return {
       name: u.full_name, enrolled: !!one('SELECT 1 x FROM face_samples WHERE user_id=? LIMIT 1', u.id), engine: engine.available,
       check_in: row?.check_in?.slice(11, 16) || null, check_out: row?.check_out?.slice(11, 16) || null, review: row?.review || '',
-      radius_m: parseInt(s.radius_m, 10) || 150,
+      radius_m: parseInt(s.radius_m, 10) || 50,
     };
   });
   add('GET', '/api/my/checkins', 'auth', ({ user }) => {
@@ -69,7 +69,7 @@ function faceRoutes({ db, notifier, engine, botToken, publicUrl = '' }) {
     engine: engine.available, max: C.MAX_SAMPLES, telegram: !!botToken, miniapp: /^https:\/\//i.test(publicUrl),
     users: all(`SELECT u.id, u.full_name, u.role, u.photo, u.subject,
         (SELECT COUNT(*) FROM face_samples f WHERE f.user_id=u.id) samples
-        FROM users u WHERE u.active=1 AND u.role IN ('teacher','staff','assistant') ORDER BY u.full_name`),
+        FROM users u WHERE u.active=1 AND u.role IN ('teacher','staff','assistant','director') ORDER BY u.full_name`),
   }));
   add('GET', '/api/faces/:id', 'manager', ({ params }) => ({
     samples: all('SELECT id, thumb, created_at FROM face_samples WHERE user_id=? ORDER BY id', params.id).map((r) => ({ id: r.id, thumb: dataUrl(r.thumb), created_at: r.created_at })),

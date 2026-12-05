@@ -224,3 +224,5 @@ html[data-theme="dark"]:root {
 .tt-lesson span, .tt-lesson small { font-size: .85rem; } .tt-lesson .dot { position: absolute; right: 8px; top: 8px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #aaa; } .dot.ok { background: #2c9a5a; } .dot.warn { background: #9aa0ad; } .dot.info { background: #e0a400; } .dot.bad { background: #d33; }
 .tt-legend { gap: 18px; font-size: .9rem; margin: 8px 0; } .tt-info { margin-top: 10px; display: grid; gap: 6px; }
+.tr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-height: 65vh; overflow: auto; } .tr-grid textarea, .tr-grid input { width: 100%; } .tr-text { white-space: pre-wrap; background: #f4f6fb; padding: 8px; border-radius: 8px; max-height: 220px; overflow: auto; font-size: .9rem; }
+@media (max-width: 900px) { .tr-grid { grid-template-columns: 1fr; } }

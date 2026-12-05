@@ -5,15 +5,16 @@ import './views3.js';
 import './views4.js';
 import './views5.js';
 import './views6.js';
+import './views7.js';
 import { lang, setLang, LANGS } from '../js/i18n.js';
 
 const app = document.getElementById('app');
 const logo = (size = 44) => h('img', { src: '../img/logo.svg', alt: '', width: size, height: size });
 
 const MENU_MANAGER = [['dashboard', 'Главная', 'home'], ['stats', 'Статистика', 'trend'], ['users', 'Пользователи', 'users'], ['calendar', 'Календарь', 'calendar'], ['applications', 'Заявки с сайта', 'mail'], ['lessons', 'Расписание уроков', 'clock'], ['tasks', 'Поручения', 'clipboard'], ['students', 'Ученики', 'cap'],
-  ['news', 'Новости', 'news'], ['announcements', 'Объявления', 'megaphone'], ['media', 'Медиа (фото/видео)', 'image'], ['pages', 'О школе', 'book'], ['achievements', 'Достижения', 'trophy'], ['reports', 'Отчёты', 'chart'], ['faq', 'Вопросы и ответы', 'help'], ['faceid', 'Проверка по лицу', 'camera'], ['journal', 'Журнал и оценки', 'book'], ['parents', 'Родители и рассылки', 'message'], ['requests', 'Приём, справки, обращения', 'doc'], ['hr', 'Кадры и зарплата', 'briefcase'], ['subs', 'Замены уроков', 'repeat'], ['info', 'Меню, звонки, документы', 'utensils'], ['security', 'Безопасность', 'key'], ['audit', 'Журнал действий', 'shield'], ['settings', 'Настройки', 'settings']];
+  ['news', 'Новости', 'news'], ['announcements', 'Объявления', 'megaphone'], ['media', 'Медиа (фото/видео)', 'image'], ['pages', 'О школе', 'book'], ['achievements', 'Достижения', 'trophy'], ['reports', 'Отчёты', 'chart'], ['faq', 'Вопросы и ответы', 'help'], ['attendance', 'Посещаемость', 'check'], ['faceid', 'Проверка по лицу', 'camera'], ['mycheck', 'Моя отметка', 'camera'], ['journal', 'Журнал и оценки', 'book'], ['parents', 'Родители и рассылки', 'message'], ['requests', 'Обращения', 'doc'], ['hr', 'Кадры и зарплата', 'briefcase'], ['subs', 'Замены уроков', 'repeat'], ['info', 'Звонки и документы', 'bell'], ['security', 'Безопасность', 'key'], ['translations', 'Переводы сайта', 'globe'], ['audit', 'Журнал действий', 'shield'], ['settings', 'Настройки', 'settings']];
 const MENU_STAFF = [['dashboard', 'Главная', 'home'], ['lessons', 'Моё расписание', 'book'], ['calendar', 'Календарь', 'calendar'], ['tasks', 'Задания', 'clipboard'], ['students', 'Ученики', 'cap'], ['achievements', 'Достижения', 'trophy'],
-  ['attendance', 'Посещаемость', 'check'], ['mycheck', 'Моя отметка', 'camera'], ['journal', 'Журнал и оценки', 'book'], ['requests', 'Приём и обращения', 'doc'], ['subs', 'Замены уроков', 'repeat'], ['leave', 'Отпуск и больничный', 'briefcase'], ['payslip', 'Расчётный листок', 'wallet'], ['salary', 'Зарплата', 'chart'], ['messages', 'Сообщения', 'mail'], ['announcements', 'Объявления', 'megaphone'], ['plans', 'Мои планы', 'clock'], ['profile', 'Профиль', 'user']];
+  ['attendance', 'Посещаемость', 'check'], ['mycheck', 'Моя отметка', 'camera'], ['journal', 'Журнал и оценки', 'book'], ['subs', 'Замены уроков', 'repeat'], ['leave', 'Отпуск и больничный', 'briefcase'], ['payslip', 'Расчётный листок', 'wallet'], ['salary', 'Зарплата', 'chart'], ['messages', 'Сообщения', 'mail'], ['announcements', 'Объявления', 'megaphone'], ['plans', 'Мои планы', 'clock'], ['profile', 'Профиль', 'user']];
 
 const roleLabel = (r) => ({ director: T('Администратор'), assistant: T('Ассистент'), teacher: T('Учитель'), staff: T('Сотрудник') }[r]);
 const GREET = { uz: 'Assalomu alaykum', ru: 'Здравствуйте', en: 'Hello' };
@@ -68,7 +69,7 @@ try { if (localStorage.getItem(SIDE_KEY) === '1') document.body.classList.add('s
 
 async function route() {
   const me = state.me;
-  const items = (isManager() ? MENU_MANAGER : MENU_STAFF).filter(([k]) => (k !== 'security' || me.role === 'director') && (!['journal', 'requests'].includes(k) || isManager() || me.role === 'teacher'));
+  const items = (isManager() ? MENU_MANAGER : MENU_STAFF).filter(([k]) => (k !== 'security' || me.role === 'director') && (k !== 'journal' || isManager() || me.role === 'teacher'));
   const key = location.hash.replace('#/', '') || 'dashboard';
   const cur = items.find((m) => m[0] === key) || items[0];
   const d = await api('GET', '/api/panel/dashboard').catch(() => ({ unread: 0 }));
