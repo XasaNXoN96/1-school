@@ -246,7 +246,7 @@ function result(res, pos) {
   const st = res.status;
   const title = st === 'rejected' ? t('rej') : st === 'pending' ? t('pend') : res.kind === 'out' ? t('okOut') : t('okIn');
   const sub = st === 'rejected' ? (t('r')[res.reason] || res.message) : `${t('at')} ${res.time || ''}${res.late ? ' · ' + t('late') : ''}${res.early ? ' · ' + t('early') : ''}`;
-  screen(steps(4), h('div', { class: 'ck-card ck-res' }, h('div', { class: `big ${st}` }, st === 'ok' ? '✓' : st === 'pending' ? '!' : '✕'), h('h1', {}, title), h('p', {}, sub),
+  screen(steps(4), h('div', { class: 'ck-card ck-res' }, h('div', { class: `big ${st}` }, st === 'ok' ? '✓' : st === 'pending' ? '!' : '✕'), h('h1', {}, title), res.name && st !== 'rejected' ? h('p', { class: 'ck-name', style: 'font-size:1.25rem;font-weight:700;margin:4px 0' }, `👤 ${res.name}`) : null, h('p', {}, sub),
     st === 'pending' ? h('p', {}, t('pendText')) : st === 'rejected' && res.reason !== 'rules' ? h('p', {}, t('rejNote')) : null,
     pos ? h('div', { class: 'ck-chips', style: 'justify-content:center' }, h('span', { class: 'ck-chip' }, t('accuracy', Math.round(pos.accuracy)))) : null,
     h('div', { class: 'ck-rows' }, zoneRow, faceRow, liveRow)),

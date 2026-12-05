@@ -259,7 +259,7 @@ async function finishCheckin({ db, notifier, engine, user, body, via = 'web', no
   } else if (rec.status === 'ok') {
     notifier.notify([user.id], `${out.message} (лицо и место подтверждены)`);
   }
-  return { ...out, id, kind, time: localNow(now, cfg.tz).time, checks: publicChecks(checks) };
+  return { ...out, id, kind, name: user.full_name, time: localNow(now, cfg.tz).time, checks: publicChecks(checks) };
 }
 
 // Учителю не показываем числовое расстояние до эталона (чтобы не подбирать обход), только итог.
