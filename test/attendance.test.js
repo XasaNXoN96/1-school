@@ -117,3 +117,14 @@ test('больше 7 опозданий за месяц — предупрежд
   assert.equal(sent.filter(([tg, x]) => tg === '700' && x.includes('🚨')).length, 1);
   assert.equal(sent.filter(([tg, x]) => tg === '900' && x.includes('🚨')).length, 1);
 });
+
+test('статистика опозданий по месяцам за период хранится и суммируется', () => {
+  const { db, notifier, mk } = setup();
+  const t = mk('stat', 'teacher', { days: '1,2,3,4,5,6,7' });
+  const at2 = (mo, day, hhmm) => { const [h, m] = hhmm.split(':').map(Number); return new Date(Date.UTC(2026, mo - 1, day, h - 5, m)); };
+  for (let d = 1; d <= 3; d++) checkIn(db, notifier, t, SCHOOL, at2(1, d, '09:40')); // янв: 3 опоздания
+  for (let d = 1; d <= 2; d++) checkIn(db, notifier, t, SCHOOL, at2(2, d, '09:40')); // фев: 2
+  checkIn(db, notifier, t, SCHOOL, at2(2, 3, '08:55'));                              // фев: вовремя
+  const rows = db.prepare("SELECT substr(date,1,7) m, SUM(late_minutes>0) l, COUNT(*) n FROM attendance WHERE user_id=? GROUP BY m ORDER BY m").all(t.id);
+  assert.deepEqual(rows.map((r) => [r.m, r.l, r.n]), [['2026-01', 3, 3], ['2026-02', 2, 3]]);
+});

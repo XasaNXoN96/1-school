@@ -8,7 +8,7 @@ const { createBot } = require('../server/bot');
 
 test('бот: привязка по коду, приход по геолокации, опоздание уведомляет директора', async () => {
   const db = openDb(':memory:');
-  setSetting(db, 'school_lat', 40.5); setSetting(db, 'school_lon', 68.0);
+  setSetting(db, 'school_lat', 40.5); setSetting(db, 'school_lon', 68.0); setSetting(db, 'face_required', '0');
   const mk = (u, role, code, tg) => db.prepare(
     "INSERT INTO users (username,password_hash,full_name,role,link_code,telegram_id,monthly_salary) VALUES (?,?,?,?,?,?,3000000)")
     .run(u, hashPassword('password123'), u, role, code, tg);

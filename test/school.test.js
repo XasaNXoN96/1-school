@@ -553,3 +553,15 @@ test('переводы содержимого сайта и публичное �
   assert.equal((await pub('GET', '/api/public/timetable')).status, 200);
   assert.deepEqual((await pub('GET', '/api/public/timetable')).data.lessons, []);
 });
+
+test('API статистики посещаемости: период по месяцам, доступ', async (t) => {
+  const { app, dir, mk, login } = await boot(); t.after(app.close);
+  const eve = await mk('teacher', 'stt');
+  const d = (await dir('GET', '/api/attendance/stats?from=2026-01&to=2026-03')).data;
+  assert.equal(d.users.find((u) => u.user_id === eve.id).months.length, 3);
+  assert.equal((await dir('GET', '/api/attendance/stats?from=2026-03&to=2026-01')).status, 400);
+  assert.equal((await dir('GET', '/api/attendance/stats?from=2020-01&to=2026-03')).status, 400);
+  const tc = await login('stt');
+  const own = (await tc('GET', '/api/attendance/stats?from=2026-01&to=2026-02')).data;
+  assert.equal(own.users.length, 1); assert.equal(own.users[0].user_id, eve.id); // сотрудник видит только себя
+});

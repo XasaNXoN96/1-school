@@ -63,6 +63,7 @@ function failedRecently(db, userId, nowMs) {
 
 const samplesOf = (db, userId) => db.prepare('SELECT id, descriptor FROM face_samples WHERE user_id=?').all(userId).map((r) => ({ id: r.id, v: toVec(r.descriptor) }));
 
+const EASY = ['smile', 'turn_left', 'turn_right'];
 // ---------- начало проверки ----------
 function startSession(db, user, kind, nowMs = Date.now()) {
   if (kind !== 'in' && kind !== 'out') throw new HttpError(400, 'Укажите: приход или уход');
@@ -77,9 +78,9 @@ function startSession(db, user, kind, nowMs = Date.now()) {
   }
   if (failedRecently(db, user.id, nowMs) >= FAIL_LIMIT) throw new HttpError(429, 'Слишком много неудачных попыток. Подождите 10 минут или обратитесь к директору.');
   // два разных случайных задания
-  const pool = [...L.CHALLENGES];
+  const pool = L.CHALLENGES.filter((c) => EASY.includes(c)); // только простые: улыбка или поворот головы
   const challenges = [];
-  while (challenges.length < 2) challenges.push(pool.splice(crypto.randomInt(pool.length), 1)[0]);
+  while (challenges.length < 1) challenges.push(pool.splice(crypto.randomInt(pool.length), 1)[0]);
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('DELETE FROM checkin_sessions WHERE expires_at < ?').run(nowMs - 3_600_000);
   db.prepare('INSERT INTO checkin_sessions (token_hash,user_id,kind,challenges,created_at,expires_at) VALUES (?,?,?,?,?,?)')

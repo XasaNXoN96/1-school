@@ -114,7 +114,20 @@ views.attendance = async () => {
       fields: [{ name: 'date', label: 'Дата', type: 'date', required: true, default: today() }, { name: 'status', label: 'Статус', type: 'select', options: [['excused', T('Уважительная причина (оплачивается)')], ['present', T('Пришёл')], ['absent', T('Не пришёл')]] }, { name: 'note', label: 'Заметка', wide: true }],
       onSubmit: async (d) => { await api('POST', '/api/attendance/mark', { ...d, user_id: userId }); await draw(); } }));
   }
-  await draw();
+  // Статистика опозданий по месяцам за выбранный период (данные копятся в журнале, ничего не стирается)
+  const sBody = h('div'), sMsg = h('div'); const yr = thisMonth().slice(0, 4);
+  let from = `${yr}-01`, to = thisMonth();
+  const drawStats = () => guard(sMsg, async () => {
+    const r = await api('GET', `/api/attendance/stats?from=${from}&to=${to}`);
+    const cols = [{ label: 'Сотрудник', render: (u) => h('b', {}, u.full_name) },
+      ...r.users[0].months.map((m, i) => ({ label: m.month, render: (u) => { const x = u.months[i]; return x.late_count ? h('span', { class: `tag ${x.late_count > 7 ? 'bad' : 'warn'}`, title: `${x.late_minutes} ${T('мин')}` }, String(x.late_count)) : h('span', { class: 'muted' }, x.days ? '0' : '—'); } })),
+      { label: 'Опозданий всего', render: (u) => h('b', {}, String(u.total.late_count)) }, { label: 'Минут', render: (u) => String(u.total.late_minutes) }, { label: 'Не пришёл', render: (u) => String(u.total.absent) }, { label: 'Рабочих дней', render: (u) => String(u.total.days) }];
+    sBody.replaceChildren(h('div', { class: 'scroll' }, table(cols, r.users, '—')));
+  });
+  root.append(h('h2', {}, T('Статистика опозданий по месяцам')), h('p', { class: 'muted' }, T('Выберите период — увидите, сколько раз сотрудник опоздал в каждом месяце и за весь период. Красным — больше 7 опозданий в месяц.')),
+    h('div', { class: 'row' }, h('label', {}, T('С месяца'), h('input', { type: 'month', value: from, style: 'width:auto', onchange: (e) => { from = e.target.value; drawStats(); } })),
+      h('label', {}, T('По месяц'), h('input', { type: 'month', value: to, style: 'width:auto', onchange: (e) => { to = e.target.value; drawStats(); } }))), sMsg, sBody);
+  await draw(); await drawStats();
   return root;
 };
 

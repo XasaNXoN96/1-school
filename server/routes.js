@@ -495,6 +495,34 @@ function buildRoutes({ db, notifier, uploadsDir }) {
   get('/api/attendance', 'auth', ({ user, query }) =>
     monthReport(db, reportTarget(user, query), month(query.month || currentMonth(db))));
 
+  // Статистика опозданий и посещаемости по месяцам за период (хранится в журнале attendance, ничего не стирается)
+  const monthsBetween = (a, b) => { const out = []; let [y, m] = a.split('-').map(Number); const [y2, m2] = b.split('-').map(Number);
+    while (y < y2 || (y === y2 && m <= m2)) { out.push(`${y}-${String(m).padStart(2, '0')}`); if (++m > 12) { m = 1; y++; } if (out.length > 36) break; } return out; };
+  const statOf = (uid, months) => {
+    const rows = all(`SELECT substr(date,1,7) m,
+      SUM(status='present') present, SUM(status='absent') absent, SUM(status='excused') excused,
+      SUM(late_minutes>0) late_count, COALESCE(SUM(late_minutes),0) late_minutes, SUM(early_minutes>0) early_count
+      FROM attendance WHERE user_id=? AND substr(date,1,7)>=? AND substr(date,1,7)<=? GROUP BY m`, uid, months[0], months[months.length - 1]);
+    const by = new Map(rows.map((r) => [r.m, r]));
+    const per = months.map((m) => { const r = by.get(m) || {};
+      const present = r.present || 0, absent = r.absent || 0, excused = r.excused || 0;
+      return { month: m, days: present + absent + excused, present, absent, excused, late_count: r.late_count || 0, late_minutes: r.late_minutes || 0, early_count: r.early_count || 0 }; });
+    const sum = (k) => per.reduce((a, r) => a + r[k], 0);
+    return { months: per, total: { days: sum('days'), present: sum('present'), absent: sum('absent'), excused: sum('excused'), late_count: sum('late_count'), late_minutes: sum('late_minutes'), early_count: sum('early_count') } };
+  };
+  get('/api/attendance/stats', 'auth', ({ user, query }) => {
+    const to = month(query.to || currentMonth(db)), from = month(query.from || to);
+    if (from > to) throw new HttpError(400, 'Начало периода позже конца');
+    const months = monthsBetween(from, to);
+    if (months.length > 36) throw new HttpError(400, 'Период не более 36 месяцев');
+    if (A.isManager(user) && !query.user_id) {
+      const people = all("SELECT id, full_name, role FROM users WHERE active=1 AND role IN ('teacher','staff','assistant','director') ORDER BY full_name");
+      return { from, to, users: people.map((u) => ({ user_id: u.id, full_name: u.full_name, role: u.role, ...statOf(u.id, months) })) };
+    }
+    const target = reportTarget(user, query);
+    return { from, to, users: [{ user_id: target.id, full_name: target.full_name, role: target.role, ...statOf(target.id, months) }] };
+  });
+
   post('/api/attendance/mark', 'manager', ({ user, body }) => {
     const target = must(one('SELECT * FROM users WHERE id=? AND active=1', int(body.user_id, 0, 1)));
     if (!A.canManageUser(user, target)) throw new HttpError(403, 'Недостаточно прав');

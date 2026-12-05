@@ -151,10 +151,10 @@ const TASKS = [
 ];
 for (const [who, title, descr, due, done] of TASKS) task.run(title, descr, who, d(due), done == null ? 'open' : 'done', done == null ? null : at(done, 9), at(Math.min(due, done ?? due) - 4));
 
-// Посещаемость за прошлый и текущий месяц (для отчётов и зарплаты)
+// Посещаемость за последние 6 месяцев (для отчётов и зарплаты)
 const att = db.prepare('INSERT OR IGNORE INTO attendance (user_id, date, status, check_in, check_out, late_minutes, early_minutes, note) VALUES (?,?,?,?,?,?,?,?)');
 {
-  const now = new Date(); const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const now = new Date(); const first = new Date(now.getFullYear(), now.getMonth() - 6, 1);
   let seedN = 7; const rnd = () => (seedN = (seedN * 9301 + 49297) % 233280) / 233280;
   for (let day = new Date(first); day < new Date(now.getFullYear(), now.getMonth(), now.getDate()); day.setDate(day.getDate() + 1)) {
     if (day.getDay() === 0) continue;
@@ -163,7 +163,7 @@ const att = db.prepare('INSERT OR IGNORE INTO attendance (user_id, date, status,
       const r = rnd();
       if (r < 0.04) att.run(id, ds, 'absent', null, null, 0, 0, '');
       else if (r < 0.07) att.run(id, ds, 'excused', null, null, 0, 0, 'Kasallik');
-      else if (r < 0.14) { const m = 12 + Math.floor(rnd() * 45); att.run(id, ds, 'present', `${ds} 09:${String(m % 60).padStart(2, '0')}:00`.replace('09:' + String(m % 60).padStart(2, '0'), m >= 60 ? '10:' + String(m % 60).padStart(2, '0') : '09:' + String(m).padStart(2, '0')), `${ds} 14:05:00`, m, 0, ''); }
+      else if (r < (id === T.t1 ? 0.55 : 0.14)) { const m = 12 + Math.floor(rnd() * 45); att.run(id, ds, 'present', `${ds} 09:${String(m % 60).padStart(2, '0')}:00`.replace('09:' + String(m % 60).padStart(2, '0'), m >= 60 ? '10:' + String(m % 60).padStart(2, '0') : '09:' + String(m).padStart(2, '0')), `${ds} 14:05:00`, m, 0, ''); }
       else att.run(id, ds, 'present', `${ds} 08:${String(40 + Math.floor(rnd() * 19))}:00`, `${ds} 14:0${Math.floor(rnd() * 9)}:00`, 0, 0, '');
     }
   }

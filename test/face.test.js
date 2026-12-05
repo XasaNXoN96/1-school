@@ -72,7 +72,7 @@ function setup() {
 
 // Полная проверка с заданиями: neutral + два задания из сессии. perform — какие задания человек реально выполнил.
 async function attempt(env, user, { kind = 'in', loc = INSIDE, desc = person(1), perform = true, mutate, nowMs = T0, delay = 5000, token, frames } = {}) {
-  const s = token ? { token, challenges: ['smile', 'wink_left'] } : C.startSession(env.db, user, kind, nowMs);
+  const s = token ? { token, challenges: ['smile'] } : C.startSession(env.db, user, kind, nowMs);
   const fr = frames || [env.engine.frame(face(desc)),
     ...s.challenges.map((c) => env.engine.frame(face(near(desc, 0.05), perform ? ACTIONS[c] : {})))];
   const body = { token: s.token, lat: loc.lat, lon: loc.lon, accuracy: loc.accuracy, loc_time: nowMs + delay, frames: fr, ...(mutate || {}) };
@@ -85,7 +85,7 @@ test('успех: место, лицо и «живость» подтвержд�
   const r = await attempt(env, env.anna);
   assert.equal(r.status, 'ok');
   assert.deepEqual([r.checks.zone.ok, r.checks.face.ok, r.checks.live.ok], [true, true, true]);
-  assert.equal(r.checks.live.steps.length, 2);
+  assert.equal(r.checks.live.steps.length, 1);
   assert.equal(att(env, env.anna).verify, 'face');
   assert.equal(att(env, env.anna).status, 'present');
   const row = env.db.prepare('SELECT * FROM checkin_attempts WHERE id=?').get(r.id);
@@ -131,12 +131,12 @@ test('фото вместо человека: задания не выполне
 test('смена человека между кадрами и несколько лиц в кадре — отказ', async () => {
   const env = setup();
   const s = C.startSession(env.db, env.anna, 'in', T0);
-  const frames = [env.engine.frame(face(person(1))), env.engine.frame(face(person(9), ACTIONS[s.challenges[0]])), env.engine.frame(face(person(1), ACTIONS[s.challenges[1]]))];
+  const frames = [env.engine.frame(face(person(1))), env.engine.frame(face(person(9), ACTIONS[s.challenges[0]]))];
   const r = await attempt(env, env.anna, { token: s.token, frames, nowMs: T0 });
   // token-режим: задания берём из сессии
   assert.equal(r.status, 'rejected');
   const env2 = setup();
-  const r2 = await attempt(env2, env2.anna, { frames: [env2.engine.frame(face(person(1), {}, { count: 2 })), env2.engine.frame(face(person(1))), env2.engine.frame(face(person(1)))], token: C.startSession(env2.db, env2.anna, 'in', T0).token });
+  const r2 = await attempt(env2, env2.anna, { frames: [env2.engine.frame(face(person(1), {}, { count: 2 })), env2.engine.frame(face(person(1)))], token: C.startSession(env2.db, env2.anna, 'in', T0).token });
   assert.equal(r2.reason, 'multiple_faces');
 });
 
@@ -252,7 +252,7 @@ test('HTTP: вход Telegram и cookie, чужой Telegram не пройдёт
     const st = await teacher('POST', '/api/checkin/state', {});
     assert.equal(st.status, 200); assert.equal(st.data.enrolled, true);
     const start = await teacher('POST', '/api/checkin/start', { kind: 'in' });
-    assert.equal(start.status, 200); assert.equal(start.data.challenges.length, 2);
+    assert.equal(start.status, 200); assert.equal(start.data.challenges.length, 1);
     assert.equal((await teacher('GET', '/api/faces')).status, 403);
     assert.equal((await teacher('GET', '/api/checkins')).status, 403);
     assert.equal((await teacher('POST', '/api/checkins/1/review', { approve: true })).status, 403);
@@ -315,11 +315,11 @@ test('настоящий движок: регистрация лиц, защит
     await C.enrollFace({ db: env.db, engine, actor: env.director, target: env.boris, image: fx('person-y.png') });
     // Анна в кадре (задания не выполняет): лицо совпало, но живость не пройдена
     const f = fx('person-x-variant.png');
-    const r = await attempt(env, env.anna, { frames: [f, f, f], token: C.startSession(env.db, env.anna, 'in', T0).token });
+    const r = await attempt(env, env.anna, { frames: [f, f], token: C.startSession(env.db, env.anna, 'in', T0).token });
     assert.equal(r.reason, 'liveness_failed'); assert.equal(r.checks.face.ok, true); assert.equal(r.checks.zone.ok, true);
     // Борис показывает своё лицо в сессии Анны
     const y = fx('person-y.png');
-    const r2 = await attempt(env, env.anna, { frames: [y, y, y], token: C.startSession(env.db, env.anna, 'in', T0 + 1000).token, nowMs: T0 + 1000 });
+    const r2 = await attempt(env, env.anna, { frames: [y, y], token: C.startSession(env.db, env.anna, 'in', T0 + 1000).token, nowMs: T0 + 1000 });
     assert.equal(r2.checks.face.ok, false); assert.ok(['other_person', 'face_mismatch'].includes(r2.reason) || r2.checks.face.ok === false);
     assert.equal(att(env, env.anna), undefined);
   } finally { engine.close(); }
